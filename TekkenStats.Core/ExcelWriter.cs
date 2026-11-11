@@ -59,19 +59,24 @@ public static class ExcelWriter
         }
     }
 
-    /// <summary>sheet 의 (top,left)에 제목 + 표를 써넣고 다음 표 시작행 반환.</summary>
-    public static int PlaceTable(ISheet sheet, int top, int left, string title, Table table)
+    /// <summary>sheet 의 (top,left)에 제목 + 표를 쓰고 다음 표 시작행 반환. 지정한 그룹 열의 값이 바뀌면 한 행을 띄운다.</summary>
+    public static int PlaceTable(ISheet sheet, int top, int left, string title, Table table,
+        int? groupColumn = null)
     {
         GetOrCreateCell(sheet, top, left).SetCellValue(title);
         for (int j = 0; j < table.Columns.Count; j++)
             GetOrCreateCell(sheet, top + 1, left + j).SetCellValue(table.Columns[j]);
+        int row = top + 2;
         for (int i = 0; i < table.Rows.Count; i++)
         {
             var data = table.Rows[i];
+            if (i > 0 && groupColumn is int group && !Equals(table.Rows[i - 1][group], data[group]))
+                row++;
             for (int j = 0; j < data.Length; j++)
-                SetCell(GetOrCreateCell(sheet, top + 2 + i, left + j), data[j]);
+                SetCell(GetOrCreateCell(sheet, row, left + j), data[j]);
+            row++;
         }
-        return top + 2 + table.Rows.Count + 2;
+        return row + 2;
     }
 
     private static ICell GetOrCreateCell(ISheet sheet, int r, int c)
